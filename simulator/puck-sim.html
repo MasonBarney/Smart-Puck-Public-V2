@@ -294,6 +294,9 @@ const APPS = [
   { id: 'desktop', label: 'Computer away', sub: 'Locked, asleep or idle 2 min' },
   { id: 'zoom', label: 'Zoom', sub: 'Design review' },
   { id: 'meet', label: 'Google Meet', sub: 'Chrome · Standup' },
+  { id: 'teams', label: 'Teams', sub: 'In a meeting' },
+  { id: 'teamsblind', label: 'Teams', sub: 'Meeting, no link to Teams', blind: true },
+  { id: 'teamschat', label: 'Teams', sub: 'Chat, no call' },
   { id: 'vscode', label: 'VS Code', sub: 'encoder.c' },
   { id: 'word', label: 'Word', sub: 'Puck notes.docx' },
   { id: 'spotify', label: 'Spotify', sub: 'Midnight City', track: 'Midnight City', artist: 'M83' },
@@ -303,6 +306,8 @@ const APPS = [
   { id: 'slack', label: 'Slack', sub: '17 unread' },
   { id: 'obs', label: 'OBS Studio', sub: 'Stream setup' },
   { id: 'bambustudio', label: 'Bambu Studio', sub: 'puck_dial_ring.3mf' },
+  { id: 'fusion', label: 'Fusion', sub: '3D design', view3d: true },
+  { id: 'fusionoff', label: 'Fusion', sub: 'Add-in not running', view3d: true, off: true },
   { id: 'chrome', label: 'Chrome', sub: 'Article · The Verge', focus: 'page' },
   { id: 'wordtext', label: 'Word', sub: 'Cursor in the text', text: 'Puck notes: the dial moves your cursor through the words' },
   { id: 'slacktext', label: 'Slack', sub: 'Typing a message', text: 'running late, grabbing coffee first' },
@@ -318,7 +323,7 @@ const DEFAULT_MODES = [
     layers: [L('Modes', B('puck.menu'), B('puck.menu'))], press: B('puck.none') },
   { id: 'sidekick', name: 'Sidekick', builtin: true, template: 'sidekick', color: '#7dd3fc', triggers: ['*'],
     layers: [L('Tools', B('puck.none'), B('puck.none'))], press: B('puck.none') },
-  { id: 'calls', name: 'Calls', off: true, builtin: true, template: 'calls', color: '#ff3b3f', triggers: ['zoom', 'meet', 'teams'],
+  { id: 'calls', name: 'Calls', off: true, builtin: true, template: 'calls', color: '#ff3b3f', triggers: ['zoom', 'meet'],
     layers: [L('Call volume', B('companion.call_vol_down'), B('companion.call_vol_up'))], press: B('companion.mic_toggle') },
   { id: 'typing', off: true, name: 'Typing', builtin: true, template: 'typing', color: '#4fb3d9', triggers: ['vscode', 'word'],
     layers: [L('Scroll', B('usb.scroll_up'), B('usb.scroll_down')), L('Word jump', B('usb.key', 'ctrl+left'), B('usb.key', 'ctrl+right')), L('Undo / redo', B('usb.key', 'ctrl+z'), B('usb.key', 'ctrl+y'))],
@@ -653,6 +658,7 @@ const TOOLBOX = {
   // It replaces a left-button drag in the 3D view: sideways drag = spin around Z, up/down drag = tilt (X). arg = signed degrees
   // per detent; press cycles 15 / 5 / 1 degrees. On the real puck this is a held left button plus mouse movement over Bluetooth.
   bambuz: { name: 'Spin plate (Z)', axis: 'z', left: B('companion.bambu_view_z'), right: B('companion.bambu_view_z'), zsteps: [15, 5, 1], fmt: v => `${v >= 0 ? '+' : '−'}${Math.abs(v)}°` },
+  fspin: { name: 'Spin' }, ftilt: { name: 'Tilt' }, // Fusion: its add-in turns the camera by exact degrees
   bambux: { name: 'Tilt plate (X)', axis: 'x', left: B('companion.bambu_view_x'), right: B('companion.bambu_view_x'), zsteps: [15, 5, 1], fmt: v => `${v >= 0 ? '+' : '−'}${Math.abs(v)}°` },
   scroll: { name: 'Scroll', left: B('usb.scroll_up'), right: B('usb.scroll_down'), fmt: v => `Line ${Math.max(1, 120 + v * 3)}` },
   volume: { name: 'Volume', left: B('usb.volume_down'), right: B('usb.volume_up'), pct: 40, step: 2 },
@@ -672,6 +678,9 @@ const TOOLBOX = {
 const SIDEKICK_RULES = {
   zoom: { why: 'In a meeting', call: true, tools: [], press: { act: 'companion.mic_toggle', label: 'Mute / unmute' } },
   meet: { why: 'In a meeting', call: true, tools: [], press: { act: 'companion.mic_toggle', label: 'Mute / unmute' } },
+  teams: { why: 'In a meeting', call: true, teams: true, tools: [], press: { act: 'companion.mic_toggle', label: 'Mute / unmute' } },
+  teamsblind: { why: 'In a meeting', call: true, teams: true, tools: [], press: { act: 'usb.key', arg: 'ctrl+shift+m', label: 'Mute / unmute' } },
+  teamschat: { why: 'Chat', tools: ['scroll', 'volume'], press: { act: 'usb.play_pause', label: 'Play / pause' } },
   vscode: { why: 'Editing code', tools: ['scroll', 'word', 'undo'], press: { act: 'usb.key', arg: 'ctrl+s', label: 'Save' } },
   word: { why: 'Writing', tools: ['scroll', 'word', 'undo'], press: { act: 'usb.key', arg: 'ctrl+s', label: 'Save' } },
   spotify: { why: 'Music', tools: ['volume', 'track'], press: { act: 'spotify.play_pause', label: 'Play / pause' } },
@@ -682,6 +691,8 @@ const SIDEKICK_RULES = {
   obs: { why: 'Streaming', tools: ['scenes', 'volume'], press: { act: 'obs.record', label: 'Start / stop recording' } },
   chrome: { why: 'Reading a page', tools: ['scroll', 'tabs', 'zoom'], press: { act: 'usb.key', arg: 'alt+left', label: 'Back' } },
   youtube: { why: 'Video playing', tools: ['scrub', 'volume'], press: { act: 'usb.key', arg: 'k', label: 'Play / pause' } },
+  fusion: { why: '3D view', fusion: true, tools: ['fspin', 'ftilt'], steps: true, press: { act: 'puck.cycle', label: 'Step size' } },
+  fusionoff: { why: '3D view', fusion: true, tools: ['fspin', 'ftilt'], steps: true, press: { act: 'puck.cycle', label: 'Step size' } },
   bambuview: { why: '3D view', tools: ['bambuz', 'bambux'], steps: true, press: { act: 'puck.cycle', label: 'Step size' } },
   default: { why: 'Any app', tools: ['scroll', 'volume'], press: { act: 'usb.play_pause', label: 'Play / pause' } }
 };
@@ -693,6 +704,67 @@ const nextWord = (t, i) => { let j = i; while (j < t.length && t[j] !== ' ') j++
 const prevWord = (t, i) => { let j = i; while (j > 0 && t[j - 1] === ' ') j--; while (j > 0 && t[j - 1] !== ' ') j--; return j; };
 const withShift = b => b && b.act === 'usb.key' ? { ...b, arg: 'shift+' + b.arg } : b;
 
+// Teams call, drawn like a dashboard gauge: the needle is the volume, the lamp and wording are the microphone.
+// Same numbers as drawTeams() in firmware/src/ui.cpp. "blind": no link to Teams, so it never claims MUTED or LIVE.
+function drawTeams(c, t) {
+  const BRASS = '#d6b36a', IVORY = '#efe6d2', ENGRAVED = '#8f897c';
+  const known = !c.blind, live = known && !c.muted, waiting = known && now() - c.pressedAt < 2000;
+  const ink = live ? '#ffffff' : known ? BRASS : COL.amber;
+  if (live) bg('#5a0f12', '#160304'); else bg('#22211f', '#070707');
+  if (live) arc(200, 9, 0, 360, COL.red, 0.8 + 0.2 * Math.sin(t / 380));
+  for (let k = 0; k <= 40; k++) k % 4 ? tick(-135 + k * 6.75, 178, 188, 2, live ? '#b98a8a' : '#5d5a54') : tick(-135 + k * 6.75, 168, 188, 5, live ? IVORY : BRASS);
+  if (known) {
+    const a = -135 + 2.7 * c.vol, [x0, y0] = polar(a, 132), [x1, y1] = polar(a, 184);
+    g.strokeStyle = live ? '#ffffff' : '#e5484d'; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+  }
+  label(`TEAMS  ${mmss((now() - c.start) / 1000)}`, 94, 17, live ? IVORY : ENGRAVED, 600, 220);
+  mic(C, C, 1.35, ink, known && c.muted);
+  label(waiting ? '...' : live ? 'LIVE' : known ? 'MUTED' : 'MIC ?', C + 62, 38, ink, 700, 230);
+  label(!known ? 'Press with Teams in front' : live ? 'Press to mute' : 'Press to unmute', C + 98, 16, live ? IVORY : ENGRAVED, 600, 250);
+  if (known) label(`Vol ${c.vol}`, C + 142, 17, live ? IVORY : BRASS, 600, 140);
+}
+
+// Fusion's 3D view: a compass card for Spin, a level gauge for Tilt, and a cube seen from the same angles.
+// Same numbers as drawFusion() in firmware/src/ui.cpp.
+function stroke(x0, y0, x1, y1, w, color, alpha = 1) { g.save(); g.globalAlpha *= alpha; g.strokeStyle = color; g.lineWidth = w; g.lineCap = 'round'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); g.restore(); }
+function viewCube(cx, cy, size, az, el, color, front) {
+  const ca = Math.cos(rad(az)), sa = Math.sin(rad(az)), ce = Math.cos(rad(el)), se = Math.sin(rad(el)), p = [];
+  for (let i = 0; i < 8; i++) {
+    const x = i & 1 ? 1 : -1, y = i & 2 ? 1 : -1, z = i & 4 ? 1 : -1;
+    p.push([cx + size * (x * ca + y * sa), cy - size * (-x * sa * se + y * ca * se + z * ce), x * sa * ce - y * ca * ce + z * se]);
+  }
+  const far = p.reduce((f, q, i) => q[2] < p[f][2] ? i : f, 0);
+  for (const pass of [0, 1]) for (let i = 0; i < 8; i++) for (const bit of [1, 2, 4]) {
+    const j = i | bit; if (j === i) continue;
+    const hidden = i === far || j === far; if (hidden === (pass === 1)) continue;
+    stroke(p[i][0], p[i][1], p[j][0], p[j][1], hidden ? 2 : 5, !(i & 2) && !(j & 2) ? front : color, hidden ? 0.35 : 1);
+  }
+}
+function drawFusion(s) {
+  const BRASS = '#d6b36a', IVORY = '#efe6d2', ENGRAVED = '#8f897c', HAIR = '#5d5a54', NEEDLE = '#e5484d', v = s.view;
+  bg('#22211f', '#070707');
+  if (v.off) {
+    for (let k = 0; k < 60; k++) k % 5 ? tick(k * 6, 184, 194, 2, HAIR) : tick(k * 6, 176, 194, 5, ENGRAVED);
+    viewCube(C, C - 50, 34, 35, 25, ENGRAVED, ENGRAVED);
+    label('FUSION', C + 38, 28, BRASS); label('Waiting for the', C + 74, 17, ENGRAVED, 600, 260); label('Smart Puck add-in', C + 98, 17, ENGRAVED, 600, 260);
+    return;
+  }
+  const tilt = s.ti === 1;
+  if (!tilt) {
+    for (let k = 0; k < 72; k++) k % 6 ? tick(k * 5 - v.az, 184, 194, 2, HAIR) : tick(k * 5 - v.az, 174, 194, 5, BRASS);
+    ['F', 'R', 'B', 'L'].forEach((n, k) => { const [x, y] = polar(k * 90 - v.az, 158); txt(n, x, y, 26, k ? BRASS : NEEDLE); });
+    stroke(C, 4, C, 30, 8, NEEDLE);
+  } else {
+    for (const side of [-1, 1]) for (let k = -18; k <= 18; k++) k % 6 ? tick(side * (90 - k * 5), 184, 194, 2, HAIR) : tick(side * (90 - k * 5), 174, 194, 5, BRASS);
+    label('TOP', 52, 18, BRASS); label('BOTTOM', 412 - 50, 18, BRASS);
+    for (const side of [-1, 1]) { const a = side * (90 - v.el), [x0, y0] = polar(a, 168), [x1, y1] = polar(a, 200); stroke(x0, y0, x1, y1, 7, NEEDLE); }
+  }
+  viewCube(C, C - 38, 36, v.az, v.el, IVORY, NEEDLE);
+  label(`${tilt ? 'Tilt' : 'Spin'} ${Math.round(tilt ? v.el : v.az)}`, C + 52, 34, now() - s.switched < 1200 ? BRASS : COL.white, 700, 230);
+  label(`Step ${TOOLBOX.bambuz.zsteps[s.zi || 0]}`, C + 86, 19, now() - s.flash < 900 ? COL.white : BRASS, 600, 200);
+  label(`2x press: ${tilt ? 'Spin' : 'Tilt'}`, C + 109, 16, ENGRAVED, 600, 170);
+}
+
 const btFresh = () => ({ devs: [{ name: 'Device 1' }, { name: 'Device 2' }], target: 0, idx: 0, pairedName: '' });
 const TEMPLATES = {
   sidekick: {
@@ -701,12 +773,20 @@ const TEMPLATES = {
     enter(s, ctx) {
       s.rule = sidekickRule(ctx); s.app = ctx.label; s.title = ctx.sub; s.ti = 0; s.vals = {}; s.switched = -1e9;
       s.zi = s.zi || 0; s.text = ctx.text || ''; s.caret = s.text.length; s.anchor = null; s.select = false;
-      if (s.rule.call) { s.call.app = ctx.label; s.call.start = now(); }
+      if (s.rule.fusion) s.view = { az: 35, el: 25, off: !!ctx.off };
+      if (s.rule.call) { s.call.app = ctx.label; s.call.start = now(); s.call.blind = !!ctx.blind; s.call.pressedAt = -1e9; }
       log('pc → puck', JSON.stringify({ t: 'sidekick', app: ctx.id, why: s.rule.why, call: !!s.rule.call || undefined, text: !!s.rule.text || undefined, view3d: !!ctx.view3d || undefined,
         tools: s.rule.tools, press: s.rule.press.label }));
     },
     tool(s) { return TOOLBOX[s.rule.tools[s.ti]]; },
     rotate(s, d) {
+      if (s.rule.fusion) {
+        const v = s.view, deg = d * TOOLBOX.bambuz.zsteps[s.zi || 0];
+        if (v.off) return;
+        if (s.ti) v.el = clamp(v.el + deg, -90, 90); else v.az = ((v.az + deg + 180) % 360 + 360) % 360 - 180;
+        return log('puck → pc', JSON.stringify({ evt: 'orbit', [s.ti ? 'el' : 'az']: deg }));
+      }
+      if (s.rule.teams) { s.call.vol = clamp(Math.round(s.call.vol + d * 6.25), 0, 100); return sidekickSend(d > 0 ? B('usb.volume_up') : B('usb.volume_down'), d > 0 ? 'turn_right' : 'turn_left'); }
       if (s.rule.call) { s.call.vol = clamp(s.call.vol + d * 2, 0, 100); return sidekickSend(d > 0 ? B('companion.call_vol_up') : B('companion.call_vol_down'), d > 0 ? 'turn_right' : 'turn_left'); }
       const t = this.tool(s); if (!t) return;
       const id = s.rule.tools[s.ti], v = s.vals[id] ?? (t.pct ?? 0);
@@ -734,6 +814,11 @@ const TEMPLATES = {
         s.select = !s.select; s.anchor = s.select ? s.caret : null; s.flash = now();
         return log('puck → pc', JSON.stringify({ evt: 'sidekick', select: s.select }));
       }
+      if (s.rule.teams) { // the screen changes only once Teams confirms, here after a pretend 250 ms
+        const c = s.call; c.pressedAt = now();
+        if (!c.blind) setTimeout(() => { c.muted = !c.muted; c.pressedAt = -1e9; log('pc → puck', JSON.stringify({ t: 'mic', app: 'teams', muted: c.muted })); }, 250);
+        return sidekickSend(s.rule.press, 'press');
+      }
       if (s.rule.call) s.call.muted = !s.call.muted;
       s.flash = now(); sidekickSend(s.rule.press, 'press');
     },
@@ -744,6 +829,8 @@ const TEMPLATES = {
       log('puck → pc', JSON.stringify({ evt: 'sidekick', tool: s.rule.tools[s.ti] }));
     },
     draw(s, m, t) {
+      if (s.rule.teams) return drawTeams(s.call, t);
+      if (s.rule.fusion) return drawFusion(s);
       if (s.rule.call) { TEMPLATES.calls.draw(s.call, { color: COL.red }, t); label('Sidekick', 66, 15, m.color, 600); return; }
       const tool = this.tool(s), id = s.rule.tools[s.ti], n = s.rule.tools.length;
       arc(192, 4, 0, 360, COL.faint);

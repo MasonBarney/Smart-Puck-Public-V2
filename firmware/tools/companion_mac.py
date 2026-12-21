@@ -14,6 +14,8 @@ import sys
 import time
 import urllib.request
 
+from teams_link import TeamsLink
+
 PUCK = sys.argv[1] if len(sys.argv) > 1 else "smart-puck.local"
 AWAY_AFTER = 120  # seconds without input
 
@@ -22,9 +24,11 @@ APPS = {
     "Code": ("vscode", "VS Code"), "Visual Studio Code": ("vscode", "VS Code"), "Microsoft Word": ("word", "Word"),
     "Spotify": ("spotify", "Spotify"), "Adobe Premiere Pro": ("premiere", "Premiere Pro"), "Figma": ("figma", "Figma"),
     "Microsoft PowerPoint": ("powerpoint", "PowerPoint"), "Keynote": ("powerpoint", "Keynote"), "Slack": ("slack", "Slack"),
-    "OBS": ("obs", "OBS"), "zoom.us": ("zoom", "Zoom"), "Microsoft Teams": ("teams", "Teams"),
+    "OBS": ("obs", "OBS"), "zoom.us": ("zoom", "Zoom"), "Microsoft Teams": ("teamschat", "Teams"),
+    "MSTeams": ("teamschat", "Teams"),  # in front without a call; a call is found by call_in_progress()
     "Google Chrome": ("chrome", "Chrome"), "Safari": ("chrome", "Safari"), "Arc": ("chrome", "Arc"),
-    "Firefox": ("chrome", "Firefox"), "BambuStudio": ("bambustudio", "Bambu Studio"),
+    "Firefox": ("chrome", "Firefox"), "Fusion": ("fusion", "Fusion"), "Autodesk Fusion": ("fusion", "Fusion"),
+    "Autodesk Fusion 360": ("fusion", "Fusion"), "BambuStudio": ("bambustudio", "Bambu Studio"),
     "Bambu Studio": ("bambustudio", "Bambu Studio"),
 }
 
@@ -103,11 +107,13 @@ return found
 
 TEAMS_SCRIPT = """
 tell application "System Events"
-  if exists process "Microsoft Teams" then
-    repeat with w in (name of every window of process "Microsoft Teams")
-      if w contains "Meeting" or w contains "Call" then return "yes"
-    end repeat
-  end if
+  repeat with p in {"Microsoft Teams", "MSTeams"}
+    if exists process p then
+      repeat with w in (name of every window of process p)
+        if w contains "Meeting" or w contains "Call" then return "yes"
+      end repeat
+    end if
+  end repeat
 end tell
 return "no"
 """
@@ -135,8 +141,19 @@ def browser_running():
                for n in ("Google Chrome", "Arc", "Microsoft Edge"))
 
 
+def output_volume():
+    """The Mac's output volume, 0-100, or None (some monitors and docks don't report one)."""
+    try:
+        out = subprocess.run(["osascript", "-e", "output volume of (get volume settings)"], capture_output=True, text=True, timeout=3)
+        return int(out.stdout.strip())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
 def call_in_progress():
     """A meeting is on somewhere, even if another app is in front. Returns (app id, label) or None."""
+    if teams.in_meeting or teams.can_pair:  # Teams says so itself
+        return "teams", "Teams"
     if zoom_meeting():
         return "zoom", "Zoom"
     if mic_in_use():
@@ -144,7 +161,7 @@ def call_in_progress():
         # No permission to read the tabs: a browser recording from the mic is most likely Meet.
         if meet == "yes" or (meet is None and browser_running()):
             return "meet", "Google Meet"
-    if osa("Teams", TEAMS_SCRIPT) == "yes":
+    if not teams.connected and osa("Teams", TEAMS_SCRIPT) == "yes":
         return "teams", "Teams"
     return None
 
@@ -186,6 +203,8 @@ def send(app, label):
         return False
 
 
+teams = TeamsLink(PUCK)
+teams.start()
 last = None
 active_sent = 0.0
 print(f"Telling {PUCK} which app is in front. Ctrl+C to stop.")
@@ -204,6 +223,8 @@ while True:
             call, call_seen = found, time.time()
         elif call and time.time() - call_seen > 5:
             call = None
+    if call and call[0] == "teams":
+        teams.volume = output_volume()
     if call:
         app, label = call  # a call wins over the front app: the dial mutes and sets call volume
     else:

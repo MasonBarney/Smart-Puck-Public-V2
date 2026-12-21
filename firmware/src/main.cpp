@@ -24,6 +24,7 @@
 
 #include <memory>
 
+#include "applink.h"
 #include "ble.h"
 #include "evlog.h"
 #include "leds.h"
@@ -459,6 +460,11 @@ void loop() {
     send(spotifyEvt);
     spotifyEvt["t"] = "spotify_status";
     ui::host(spotifyEvt.as<JsonObjectConst>());
+    changed = true;
+  }
+  JsonDocument appMsg;
+  if (applink::poll(appMsg)) {
+    ui::host(appMsg.as<JsonObjectConst>());
     changed = true;
   }
   JsonDocument printerMsg;

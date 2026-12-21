@@ -13,6 +13,7 @@
 #include <string>
 #include <vector>
 
+#include "applink.h"
 #include "draw.h"
 #include "faces.h"
 #include "ble.h"
@@ -62,7 +63,7 @@ static void buildModes() {
   Mode m;
   m = {"idle", "Home", IDLE, 0x8a94a3, {"desktop"}, {{"Volume", B("usb.volume_down"), B("usb.volume_up")}}, B("usb.mute")};
   modes.push_back(m);
-  m = {"calls", "Calls", CALLS, 0xff3b3f, {"zoom", "meet", "teams"},
+  m = {"calls", "Calls", CALLS, 0xff3b3f, {"zoom", "meet"},  // Teams has its own Sidekick screen
        {{"Call volume", B("companion.call_vol_down"), B("companion.call_vol_up")}}, B("companion.mic_toggle")};
   modes.push_back(m);
   m = {"typing", "Typing", TYPING, 0x4fb3d9, {"vscode", "word"},
@@ -752,11 +753,13 @@ static const Rule RULES[] = {
     {"zoom", "In a meeting", true, {}, "companion.mic_toggle", nullptr, "Mute / unmute"},
     {"meet", "In a meeting", true, {}, "companion.mic_toggle", nullptr, "Mute / unmute"},
     {"teams", "In a meeting", true, {}, "companion.mic_toggle", nullptr, "Mute / unmute"},
+    {"teamschat", "Chat", false, {"scroll", "volume"}, "usb.play_pause", nullptr, "Play / pause"},
     {"vscode", "Editing code", false, {"scroll", "word", "undo"}, "usb.key", "ctrl+s", "Save"},
     {"word", "Writing", false, {"scroll", "word", "undo"}, "usb.key", "ctrl+s", "Save"},
     {"spotify", "Music", false, {"volume", "track"}, "spotify.play_pause", nullptr, "Play / pause"},
     {"premiere", "Video timeline", false, {"frames", "scrub", "zoom"}, "usb.key", "space", "Play / pause"},
     {"figma", "Design canvas", false, {"zoom", "undo"}, "usb.key", "shift+1", "Zoom to fit"},
+    {"fusion", "3D view", false, {"spin", "tilt"}, "puck.none", nullptr, "Step size"},
     {"powerpoint", "Presenting", false, {"slides"}, "usb.key", "b", "Black screen"},
     {"slack", "Chat", false, {"channels", "scroll"}, "usb.key", "enter", "Open channel"},
     {"obs", "Streaming", false, {"scenes", "volume"}, "obs.record", nullptr, "Start / stop recording"},
@@ -837,6 +840,7 @@ static void sidekickText(State &s, bool on) {
 
 // {"t":"sidekick","app","why","call","text","tools":[{name|id,left,right}],"press":{act,arg,label}}
 static void sidekickFromMessage(State &s, JsonObjectConst msg) {
+  s.skAppId = "message";  // not one of the apps with their own screen
   s.skApp = asciiFold(msg["app"] | "Computer");
   if (!s.skApp.empty()) s.skApp[0] = toupper(s.skApp[0]);
   s.skWhy = asciiFold(msg["why"] | "");
@@ -859,7 +863,178 @@ static void sidekickFromMessage(State &s, JsonObjectConst msg) {
   sidekickText(s, msg["text"] | false);
 }
 
+// ---------------------------------------------------------------- Teams calls
+//
+// The mute state shown here comes from Teams itself (applink.h). Without that link the puck can still
+// press Teams' own shortcut, but it can't know the result, so it never claims MUTED or LIVE then.
+static struct {
+  uint32_t at = 0;             // last word from the companion
+  bool known = false, muted = false, pair = false;
+  int vol = -1;                // the computer's volume, -1 = not known
+  uint32_t pressedAt = 0;      // a press waiting for Teams to confirm
+  uint32_t turnedAt = 0;
+} teams;
+
+static bool inTeams(const State &s) { return s.skCall && s.skAppId == "teams"; }
+
+static void teamsFromMessage(JsonObjectConst msg) {
+  bool known = msg["muted"].is<bool>(), muted = msg["muted"] | false;
+  if (known != teams.known || muted != teams.muted) teams.pressedAt = 0;  // Teams answered
+  teams.at = nowMs(), teams.known = known, teams.muted = muted;
+  teams.pair = msg["pair"] | false;
+  if (!recent(teams.turnedAt, 1500)) teams.vol = msg["vol"] | -1;  // don't fight a turn in progress
+}
+
+static void teamsPress() {
+  teams.pressedAt = nowMs();
+  if (applink::linked(applink::TEAMS)) applink::micToggle();
+  else ble::send("key", muteKey("teams"));  // Teams has to be in front for this one
+}
+
+// Looks like a dashboard gauge: the needle is the volume, the lamp and the wording are the microphone.
+static void drawTeams(State &s) {
+  constexpr uint32_t BRASS = 0xd6b36a, IVORY = 0xefe6d2, ENGRAVED = 0x8f897c;
+  bool linked = applink::linked(applink::TEAMS), known = linked && teams.known, live = known && !teams.muted;
+  bool waiting = linked && recent(teams.pressedAt, 2000), noAnswer = linked && !waiting && recent(teams.pressedAt, 5000);
+  uint32_t ink = live ? 0xffffff : known ? BRASS : AMBER;
+  if (live) bg(0x5a0f12, 0x160304);
+  else bg(0x22211f, 0x070707);
+  if (live) arc(200, 9, 0, 360, RED, 0.8f + 0.2f * sinf(nowMs() / 380.0f));
+  for (int k = 0; k <= 40; k++) {
+    float a = -135 + k * 6.75f;
+    k % 4 ? tick(a, 178, 188, 2, live ? 0xb98a8a : 0x5d5a54) : tick(a, 168, 188, 5, live ? IVORY : BRASS);
+  }
+  if (teams.vol >= 0 && linked) {
+    float x0, y0, x1, y1, a = -135 + 2.7f * teams.vol;
+    polar(a, 132, x0, y0), polar(a, 184, x1, y1);
+    line(x0, y0, x1, y1, 7, live ? 0xffffff : 0xe5484d);
+  }
+  char buf[48], t[12];
+  mmss((nowMs() - s.start) / 1000.0f, t, sizeof t);
+  snprintf(buf, sizeof buf, "TEAMS  %s", t);
+  label(buf, 94, 17, live ? IVORY : ENGRAVED, 220);
+  mic(C, C, 1.35f, ink, known && teams.muted);
+  label(waiting ? "..." : live ? "LIVE" : known ? "MUTED" : "MIC ?", C + 62, 38, ink, 230);
+  const char *hint = noAnswer ? "No answer from Teams"
+                     : linked && teams.pair ? "Press, then Allow in Teams"
+                     : !linked ? "Press with Teams in front"
+                     : live ? "Press to mute" : known ? "Press to unmute" : "Press to mute / unmute";
+  label(hint, C + 98, 16, noAnswer ? AMBER : live ? IVORY : ENGRAVED, 250);
+  if (teams.vol >= 0 && linked) {
+    snprintf(buf, sizeof buf, "Vol %d", teams.vol);
+    label(buf, C + 142, 17, live ? IVORY : BRASS, 140);
+  }
+}
+
+// ---------------------------------------------------------------- Fusion's 3D view
+//
+// The add-in in Fusion (fusion-addin/) reports the view's angles and turns the camera itself, so there is
+// no mouse drag (a left-drag selects things in Fusion). Angles match the view cube: azimuth 0 = Front,
+// 90 = Right; elevation 90 = Top.
+static struct {
+  float az = 0, el = 0;
+  uint32_t turnedAt = 0;
+} fusion;
+
+static bool inFusion(const State &s) { return s.skView3d && s.skAppId == "fusion"; }
+
+static void fusionFromMessage(JsonObjectConst msg) {
+  if (recent(fusion.turnedAt, 250)) return;  // still catching up with the dial
+  fusion.az = msg["az"] | 0.0f, fusion.el = msg["el"] | 0.0f;
+}
+
+static void fusionRotate(State &s, int d) {
+  if (!applink::linked(applink::FUSION)) return;
+  int deg = d * ORBIT_STEPS[s.skStep];
+  bool tilt = s.skTi == 1;
+  if (tilt) {
+    int to = clampf(fusion.el + deg, -90, 90);
+    deg = lroundf(to - fusion.el);  // don't count turns past Top or Bottom
+    if (!deg) return;
+    fusion.el = clampf(fusion.el + deg, -90, 90);
+  } else {
+    fusion.az = remainderf(fusion.az + deg, 360);
+  }
+  fusion.turnedAt = nowMs();
+  applink::orbit(tilt ? 0 : deg, tilt ? deg : 0);
+}
+
+// A cube seen from the current angles, its Front face picked out in red.
+static void viewCube(float cx, float cy, float size, float az, float el, uint32_t color, uint32_t front) {
+  float a = az * DEG_TO_RAD, e = el * DEG_TO_RAD, ca = cosf(a), sa = sinf(a), ce = cosf(e), se = sinf(e);
+  float x[8], y[8], z[8];
+  int far = 0;
+  for (int i = 0; i < 8; i++) {  // x = right, y = back, z = up
+    float vx = i & 1 ? 1 : -1, vy = i & 2 ? 1 : -1, vz = i & 4 ? 1 : -1;
+    x[i] = cx + size * (vx * ca + vy * sa);
+    y[i] = cy - size * (-vx * sa * se + vy * ca * se + vz * ce);
+    z[i] = vx * sa * ce - vy * ca * ce + vz * se;  // toward the viewer
+    if (z[i] < z[far]) far = i;
+  }
+  for (int pass = 0; pass < 2; pass++)  // hidden edges first
+    for (int i = 0; i < 8; i++)
+      for (int bit = 1; bit < 8; bit <<= 1) {
+        int j = i | bit;
+        if (j == i) continue;
+        bool hidden = i == far || j == far, isFront = !(i & 2) && !(j & 2);
+        if (hidden == (pass == 1)) continue;
+        line(x[i], y[i], x[j], y[j], hidden ? 2 : 5, isFront ? front : color, hidden ? 0.35f : 1);
+      }
+}
+
+static void drawFusion(State &s) {
+  constexpr uint32_t BRASS = 0xd6b36a, IVORY = 0xefe6d2, ENGRAVED = 0x8f897c, HAIR = 0x5d5a54, NEEDLE = 0xe5484d;
+  bg(0x22211f, 0x070707);
+  if (!applink::linked(applink::FUSION)) {
+    for (int k = 0; k < 60; k++) k % 5 ? tick(k * 6, 184, 194, 2, HAIR) : tick(k * 6, 176, 194, 5, ENGRAVED);
+    viewCube(C, C - 50, 34, 35, 25, ENGRAVED, ENGRAVED);
+    label("FUSION", C + 38, 28, BRASS);
+    label("Waiting for the", C + 74, 17, ENGRAVED, 260);
+    label("Smart Puck add-in", C + 98, 17, ENGRAVED, 260);
+    return;
+  }
+  char buf[40];
+  bool tilt = s.skTi == 1;
+  if (!tilt) {  // a compass card: the ring turns with the view under a fixed pointer
+    const char *names[] = {"F", "R", "B", "L"};
+    for (int k = 0; k < 72; k++) k % 6 ? tick(k * 5 - fusion.az, 184, 194, 2, HAIR) : tick(k * 5 - fusion.az, 174, 194, 5, BRASS);
+    for (int k = 0; k < 4; k++) {
+      float x, y;
+      polar(k * 90 - fusion.az, 158, x, y);
+      txt(names[k], x, y, 26, k ? BRASS : NEEDLE);
+    }
+    line(C, 4, C, 30, 8, NEEDLE);
+  } else {  // a level gauge on both sides: up is Top, down is Bottom
+    for (int side = -1; side <= 1; side += 2)
+      for (int k = -18; k <= 18; k++) {
+        float a = side * (90 - k * 5);
+        k % 6 ? tick(a, 184, 194, 2, HAIR) : tick(a, 174, 194, 5, BRASS);
+      }
+    label("TOP", 52, 18, BRASS);
+    label("BOTTOM", 412 - 50, 18, BRASS);
+    for (int side = -1; side <= 1; side += 2) {
+      float x0, y0, x1, y1, a = side * (90 - fusion.el);
+      polar(a, 168, x0, y0), polar(a, 200, x1, y1);
+      line(x0, y0, x1, y1, 7, NEEDLE);
+    }
+  }
+  viewCube(C, C - 38, 36, fusion.az, fusion.el, IVORY, NEEDLE);
+  int v = lroundf(tilt ? fusion.el : fusion.az);
+  snprintf(buf, sizeof buf, "%s %d", tilt ? "Tilt" : "Spin", v);
+  label(buf, C + 52, 34, recent(s.skSwitched, 1200) ? BRASS : WHITE, 230);
+  snprintf(buf, sizeof buf, "Step %d", ORBIT_STEPS[s.skStep]);
+  label(buf, C + 86, 19, recent(s.flash, 900) ? WHITE : BRASS, 200);
+  label(tilt ? "2x press: Spin" : "2x press: Tilt", C + 109, 16, ENGRAVED, 170);
+}
+
 static void sidekickRotate(int idx, State &s, int d) {
+  if (inFusion(s)) return fusionRotate(s, d);
+  if (inTeams(s)) {
+    if (teams.vol >= 0) teams.vol = clampf(teams.vol + d * 6.25f, 0, 100);  // a Mac moves 1/16 per key press
+    teams.turnedAt = nowMs();
+    emit(idx, d > 0 ? B("usb.volume_up") : B("usb.volume_down"), d > 0 ? "turn_right" : "turn_left");
+    return;
+  }
   if (s.skCall) {
     s.vol = clampf(s.vol + d * 2, 0, 100);
     emit(idx, d > 0 ? B("companion.call_vol_up") : B("companion.call_vol_down"), d > 0 ? "turn_right" : "turn_left");
@@ -891,6 +1066,7 @@ static void sidekickRotate(int idx, State &s, int d) {
 }
 
 static void sidekickPressNow(int idx, State &s) {
+  if (inTeams(s)) return teamsPress();
   if (s.skView3d) {  // cycle the step: 15, 5, 1 degrees
     s.skStep = (s.skStep + 1) % 3;
     s.flash = nowMs();
@@ -963,6 +1139,8 @@ static void sidekickValue(const Tool &t, int v, char *out, size_t n) {
 static void drawSidekick(Mode &m, State &s) {
   if (!s.skSet) sidekickApplyRule(s, DEFAULT_RULE, "Computer");
   char buf[64];
+  if (inTeams(s)) return drawTeams(s);
+  if (inFusion(s)) return drawFusion(s);
   if (s.skCall) {
     Mode red = m;
     red.color = RED;
@@ -1443,6 +1621,10 @@ void host(JsonObjectConst msg) {
   } else if (!strcmp(t, "active")) {
     // {"t":"active","host":"mac"}: a companion saw keyboard or mouse use; keys go to that computer.
     ble::hostActive(!strcasecmp(msg["host"] | "pc", "mac"));
+  } else if (!strcmp(t, "mic") && !strcmp(msg["app"] | "", "teams")) {
+    teamsFromMessage(msg);
+  } else if (!strcmp(t, "view")) {
+    fusionFromMessage(msg);
   } else if (!strcmp(t, "mic")) {
     int idx = modeIndex("calls");
     if (idx >= 0) stateOf(idx).muted = msg["muted"] | true;
@@ -1536,8 +1718,8 @@ void host(JsonObjectConst msg) {
     if (modes[idx].tpl == SIDEKICK) {
       std::string label = asciiFold(msg["label"] | app);
       if (!label.empty()) label[0] = toupper(label[0]);
-      if (strcasecmp(s.skApp.c_str(), label.c_str()) || !s.skSet) sidekickForApp(s, app, label.c_str());
-      sidekickView3d(s, msg["view3d"] | false);
+      if (strcasecmp(s.skApp.c_str(), label.c_str()) || s.skAppId != app || !s.skSet) sidekickForApp(s, app, label.c_str());
+      sidekickView3d(s, msg["view3d"] | !strcasecmp(app, "fusion"));
       sidekickText(s, msg["text"] | false);
     }
     const char *title = msg["title"] | "";

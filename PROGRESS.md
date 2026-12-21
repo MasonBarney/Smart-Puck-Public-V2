@@ -1,0 +1,27 @@
+# Work in progress (December 2026)
+
+Notes on what was added after firmware 0.27.0, so it's easy to pick back up.
+
+## Round case (`hardware/source/round_model.py`, `hardware/stl/round/`)
+- 95 mm round case, 38.5 mm tall at the center, same knob opening and 7.5° tilt as the original.
+- Built for the TP4056 USB-C charger, MT3608 boost converter, a LiPo battery and an SS12D10 slide switch.
+- Closes with three M3 × 16 screws. USB-C wall thickened to 1 mm.
+- **Not final:** board, battery and switch sizes are typical values. Measure the real parts and update the sizes at the top of `round_model.py` before printing. Preview: `docs/images/round-case-preview.png`.
+- Switch wiring: middle pin to TP4056 OUT+, one outer pin to MT3608 VIN+, other outer pin unused.
+
+## Microsoft Teams sidekick (`firmware/tools/teams_link.py`, firmware `ui.cpp`)
+- Press to mute or unmute, turn for Mac volume. MUTED (dark, brass) / LIVE (red) screens.
+- Shows **MIC ?** when it can't confirm mute state, and falls back to Cmd+Shift+M.
+- Needs the Teams desktop app with Settings > Privacy > Third-party app API > Enable API.
+- Tested against a stand-in Teams (`test_teams_link.py`), not real Teams or the puck yet.
+
+## Fusion 360 orbit sidekick (`fusion-addin/SmartPuck/`, firmware `applink.*`, `ui.cpp`)
+- Turn to spin the view, double-press to tilt, press to change step (15 / 5 / 1°). Mini cube shows the current view.
+- Copy `fusion-addin/SmartPuck` into Fusion's add-ins folder and turn it on under Utilities > Add-Ins.
+- `puck_address.txt` points it at `smart-puck.local`.
+- Tested in real Fusion with a stand-in puck: the view now redraws on each step. Not tested with the real dial yet.
+
+## Next steps
+- Flash the display (back up stock firmware first) and test dial, screen and Wi-Fi with Fusion and Teams.
+- Check that turning right spins the Fusion model the expected way.
+- Still to build: Outlook sidekick, and Calendar, To-do, Claude Code and Smart home modes.
