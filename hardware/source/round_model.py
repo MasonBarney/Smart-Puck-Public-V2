@@ -14,10 +14,10 @@ from shell_model import (cyl, write_stl, POCKET_D, POCKET_DEPTH, KNOB_D, KNOB_H,
 
 # ---------------- parts (measure these) ----------------
 BAT = (51.0, 34.0, 10.0)            # 103450 LiPo; 50 nominal, protected cells often run 51-52
-TP = (28.0, 17.0, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
+TP = (28.5, 17.6, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
 TP_USB_H = 3.0                      # height of the USB-C connector on top of the PCB
-                                    # measured board: 28 x 17 x 4 mm overall; PCB/connector split assumed 1.0 + 3.0
-MT = (37.0, 17.0, 1.6)              # MT3608 board: length, width, PCB thickness (measured 37 x 17)
+                                    # ruler-measured 28 x 17 x 4 mm overall; sized up ~0.5 mm for ruler error; PCB/connector split assumed
+MT = (37.5, 17.6, 1.6)              # MT3608 board: length, width, PCB thickness (ruler-measured 37 x 17, sized up)
 MT_H = 8.0                          # tallest part including the PCB: measured 7 mm, plus ~1 mm for the trimmer screw
 SW = (13.0, 6.8, 6.8)               # SS12D10 slide switch body: length, height (across the slider), depth behind the wall
 SW_KNOB = (4.0, 3.6, 5.0)           # its slider: width, height, how far it sticks out of the body
@@ -43,7 +43,7 @@ SCREW_D, HEAD_D, HEAD_DEPTH, PILOT_D, PILOT_DEPTH = 3.4, 6.2, 5.0, 2.6, 8.5   # 
 
 SW_WALL = 1.2                       # wall left in front of the switch, thin so the slider sticks out
 SW_Z = 10.9                         # slider centre; the slot is open at the top and the lid closes it
-USB_W, USB_H = 9.6, 3.8
+USB_W, USB_H = 10.0, 4.8          # taller than the plug so a guessed connector height still lines up
 USB_Z = BOARD_Z + TP[2] + TP_USB_H/2
 USB_REC = (13.0, 7.4)               # outside recess for the cable's plug body
 TP_FACE = np.sqrt(R**2 - (USB_REC[0]/2)**2) - 2.6   # inner flat the board's front edge butts against
