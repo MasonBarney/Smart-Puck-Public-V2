@@ -14,8 +14,9 @@ from shell_model import (cyl, write_stl, POCKET_D, POCKET_DEPTH, KNOB_D, KNOB_H,
 
 # ---------------- parts (measure these) ----------------
 BAT = (51.0, 34.0, 10.0)            # 103450 LiPo; 50 nominal, protected cells often run 51-52
-TP = (28.0, 17.2, 1.6)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
-TP_USB_H = 3.2                      # height of the USB-C connector on top of the PCB
+TP = (28.0, 17.0, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
+TP_USB_H = 3.0                      # height of the USB-C connector on top of the PCB
+                                    # measured board: 28 x 17 x 4 mm overall; PCB/connector split assumed 1.0 + 3.0
 MT = (36.0, 17.0, 1.6)              # MT3608 board: length, width, PCB thickness
 MT_H = 7.5                          # tallest part (coil / trimmer), including the PCB
 SW = (13.0, 6.8, 6.8)               # SS12D10 slide switch body: length, height (across the slider), depth behind the wall
