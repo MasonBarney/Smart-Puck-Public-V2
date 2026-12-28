@@ -10,14 +10,18 @@ MEASURE YOUR PARTS and edit the "parts" block before printing: board sizes vary 
 import os
 import numpy as np
 import manifold3d as mf
-from shell_model import (cyl, write_stl, POCKET_D, POCKET_DEPTH, KNOB_D, KNOB_H, KNOB_INSERT, TILT_DEG, CORD_CUT)
+from shell_model import (cyl, write_stl, POCKET_D, POCKET_DEPTH, KNOB_D, KNOB_H, KNOB_INSERT)
+
+TILT_DEG = 17.5                     # top face (and knob) leans toward the user; the original case uses 7.5
+CORD_NOTCH_W = 16.0                 # gap in the lip at the back for the knob's USB plug and cord
+SEAT_LIP = 1.5                      # the knob rests on a ring this wide; the middle is open so it can be pushed out from inside
 
 # ---------------- parts (measure these) ----------------
 BAT = (53.0, 35.0, 11.0)            # 103450 LiPo; 50 nominal, protected cells often run 51-52
-TP = (28.5, 17.6, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
+TP = (27.0, 17.6, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
 TP_USB_H = 3.0                      # height of the USB-C connector on top of the PCB
                                     # ruler-measured 28 x 17 x 4 mm overall; sized up ~0.5 mm for ruler error; PCB/connector split assumed
-MT = (37.5, 17.6, 1.6)              # MT3608 board: length, width, PCB thickness (ruler-measured 37 x 17, sized up)
+MT = (36.5, 16.1, 1.6)              # MT3608 board: length, width, PCB thickness (ruler-measured 37 x 17, sized up)
 MT_H = 8.0                          # tallest part including the PCB: measured 7 mm, plus ~1 mm for the trimmer screw
 SW = (13.0, 6.8, 6.8)               # SS12D10 slide switch body: length, height (across the slider), depth behind the wall
 SW_KNOB = (4.0, 3.6, 5.0)           # its slider: width, height, how far it sticks out of the body
@@ -27,7 +31,7 @@ SW_PINS = 4.0                       # pins behind the body
 # ---------------- case ----------------
 R_IN, WALL = 45.2, 2.4
 R = R_IN + WALL                     # 95.2 mm across
-H, SPLIT, FLOOR = 38.5, 13.0, 2.0   # height at the centre, tub/lid joint, tub floor
+H, SPLIT, FLOOR = 41.0, 13.0, 2.0   # height at the centre (raised 2.5 mm for the steeper tilt), tub/lid joint, tub floor
 R_TOP, CURVE_Z, FILLET = 41.5, 16.0, 4.0   # the lid curves in from R at CURVE_Z to R_TOP at the top
 LID_REC = 15.0                      # underside of the lid inside the case (wire space over the boards)
 CLEAR = 0.4                         # gap around the battery and boards
@@ -48,7 +52,7 @@ USB_W, USB_H = 10.0, 4.8          # taller than the plug so a guessed connector 
 USB_Z = BOARD_Z + TP[2] + TP_USB_H/2
 USB_REC = (13.0, 7.4)               # outside recess for the cable's plug body
 TP_FACE = np.sqrt(R**2 - (USB_REC[0]/2)**2) - 2.6   # inner flat the board's front edge butts against
-FEET = ((35, 12), (35, -35), (35, 215), (35, 130))
+FEET = tuple((33, 37 + 90*k) for k in range(4))   # evenly spaced, clear of the screw heads and vents
 FOOT_D = 10.0
 
 def box(x0, x1, y0, y1, z0, z1):
@@ -142,8 +146,9 @@ def make_lid():
     lid = body() ^ cyl(2*R + 10, SPLIT, 99)
     pr = POCKET_D/2
     lid = lid - seat(cyl(POCKET_D, -POCKET_DEPTH, 20))
-    seg = cyl(POCKET_D, -POCKET_DEPTH - 40, 0) ^ box(-pr-1, pr+1, pr - CORD_CUT, pr + 1, -POCKET_DEPTH - 60, 20)
-    lid = lid - seat(seg)
+    # the knob's power plug sits at the back of its base: a notch through the lip there lets the cord drop
+    lid = lid - seat(box(-CORD_NOTCH_W/2, CORD_NOTCH_W/2, 0, pr + 1, -POCKET_DEPTH - 40, 0))
+    lid = lid - seat(cyl(POCKET_D - 2*SEAT_LIP, -POCKET_DEPTH - 40, 0))   # open floor, lip ring left
     rec = cyl(2*R_IN, SPLIT - 1, LID_REC)
     for a in POSTS:
         rec = rec - cyl(POST_D, 0, 99, *polar(POST_R, a))

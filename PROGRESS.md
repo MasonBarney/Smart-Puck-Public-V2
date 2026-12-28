@@ -3,11 +3,13 @@
 Notes on what was added after firmware 0.27.0, so it's easy to pick back up.
 
 ## Round case (`hardware/source/round_model.py`, `hardware/stl/round/`)
-- 95 mm round case, 38.5 mm tall at the center, same knob opening and 7.5° tilt as the original.
+- 95 mm round case, 41 mm tall at the center (about 53.5 mm at the back). Same knob opening as the original, but the top is tilted 17.5° (original 7.5°).
+- The knob rests on a 1.5 mm lip; the middle is open so it can be pushed out from inside, with a 16 mm gap in the lip at the back for its cord.
+- Four rubber-foot spots, evenly spaced 90° apart.
 - Built for the TP4056 USB-C charger, MT3608 boost converter, a LiPo battery and an SS12D10 slide switch.
 - Closes with three M3 × 12 screws from below, threading straight into 2.5 mm pilot holes in the lid (no heat-set inserts). Counterbores are 8.5 mm deep so about 7.5 mm of thread bites. USB-C wall thickened to 1 mm.
 - **Not final:** board, battery and switch sizes are typical values. Measure the real parts and update the sizes at the top of `round_model.py` before printing. Preview: `docs/images/round-case-preview.png`.
-- Measured so far (with a ruler, so ±0.5 mm; the model adds ~0.5 mm slack): TP4056 board 28 × 17 × 4 mm, MT3608 37 × 17 mm and 8 mm tall with its trimmer screw. USB-C slot made 4.8 mm tall so the guessed connector height still lines up. Switch matches the SS-12D10G5 spec (13 × 6.8 × 6.6 mm, 5 mm lever). Battery not measured yet: its spot was enlarged to the most the layout allows, 53 × 35 × 11 mm.
+- Measured so far (with a ruler, so ±0.5 mm; the model adds ~0.5 mm slack): TP4056 board 28 × 17 × 4 mm (slot then shortened 1.5 mm after a test print), MT3608 37 × 17 mm (slot then made 1.5 mm narrower and 1 mm shorter after a test print) and 8 mm tall with its trimmer screw. USB-C slot made 4.8 mm tall so the guessed connector height still lines up. Switch matches the SS-12D10G5 spec (13 × 6.8 × 6.6 mm, 5 mm lever). Battery not measured yet: its spot was enlarged to the most the layout allows, 53 × 35 × 11 mm.
 - Switch wiring: middle pin to TP4056 OUT+, one outer pin to MT3608 VIN+, other outer pin unused.
 - Wiring diagram: `docs/images/round-case-wiring.png`. Parts layout (top view of the tub): `docs/images/round-case-layout.png`.
 
