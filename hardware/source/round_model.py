@@ -38,8 +38,9 @@ BOARD_Z = FLOOR + 1.2               # boards ride above the floor so solder join
 BAT_C = (-10.1, -6.1)
 MT_C = (27.2, -6.3)                 # long side runs front to back
 SW_ANG = 45.8                       # switch direction, degrees from +x
-POSTS, POST_R, POST_D = (68.8, 155.5, 266.6), 41.8, 8.0
-SCREW_D, HEAD_D, HEAD_DEPTH, PILOT_D, PILOT_DEPTH = 3.4, 6.2, 5.0, 2.6, 8.5   # M3 x 16 from below
+POSTS, POST_R, POST_D = (68.8, 155.5, 266.6), 41.8, 9.5
+SCREW_L = 12.0                      # M3 x 12 from below, threading straight into the lid (no heat-set inserts)
+SCREW_D, HEAD_D, HEAD_DEPTH, PILOT_D, PILOT_DEPTH = 3.4, 6.2, 8.5, 2.5, 9.0   # deep counterbore so 7.5 mm of thread bites the lid
 
 SW_WALL = 1.2                       # wall left in front of the switch, thin so the slider sticks out
 SW_Z = 10.9                         # slider centre; the slot is open at the top and the lid closes it
@@ -168,7 +169,7 @@ def standins():
         "MT3608": c(MT[1], MT[0], MT[2], *MT_C, BOARD_Z + .02) + c(MT[1] - 3, MT[0] - 8, MT_H, *MT_C, BOARD_Z + .03),
         "switch": (sw + travel).rotate((0, 0, SW_ANG)),
         "knob": seat(cyl(POCKET_D - .02, -POCKET_DEPTH + .02, 0) + cyl(KNOB_D, .02, KNOB_H - KNOB_INSERT)),
-        "screws": sum((cyl(3, HEAD_DEPTH, HEAD_DEPTH + 16, *polar(POST_R, a)) + cyl(5.5, HEAD_DEPTH - 3, HEAD_DEPTH, *polar(POST_R, a)) for a in POSTS), mf.Manifold()),
+        "screws": sum((cyl(3, HEAD_DEPTH, HEAD_DEPTH + SCREW_L, *polar(POST_R, a)) + cyl(5.5, HEAD_DEPTH - 3, HEAD_DEPTH, *polar(POST_R, a)) for a in POSTS), mf.Manifold()),
     }
 
 def check(tub, lid):
