@@ -13,7 +13,7 @@ import manifold3d as mf
 from shell_model import (cyl, write_stl, POCKET_D, POCKET_DEPTH, KNOB_D, KNOB_H, KNOB_INSERT, TILT_DEG, CORD_CUT)
 
 # ---------------- parts (measure these) ----------------
-BAT = (51.0, 34.0, 10.0)            # 103450 LiPo; 50 nominal, protected cells often run 51-52
+BAT = (53.0, 35.0, 11.0)            # 103450 LiPo; 50 nominal, protected cells often run 51-52
 TP = (28.5, 17.6, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
 TP_USB_H = 3.0                      # height of the USB-C connector on top of the PCB
                                     # ruler-measured 28 x 17 x 4 mm overall; sized up ~0.5 mm for ruler error; PCB/connector split assumed
