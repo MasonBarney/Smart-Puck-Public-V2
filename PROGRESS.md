@@ -7,7 +7,7 @@ Notes on what was added after firmware 0.27.0, so it's easy to pick back up.
 - Built for the TP4056 USB-C charger, MT3608 boost converter, a LiPo battery and an SS12D10 slide switch.
 - Closes with three M3 × 16 screws. USB-C wall thickened to 1 mm.
 - **Not final:** board, battery and switch sizes are typical values. Measure the real parts and update the sizes at the top of `round_model.py` before printing. Preview: `docs/images/round-case-preview.png`.
-- Measured so far: TP4056 board 28 × 17 × 4 mm overall (split between PCB and USB-C connector still assumed). Still typical values: battery, MT3608, switch.
+- Measured so far: TP4056 board 28 × 17 × 4 mm overall (split between PCB and USB-C connector still assumed). MT3608 37 × 17 mm, 8 mm tall with its trimmer screw. Still typical values: battery, switch.
 - Switch wiring: middle pin to TP4056 OUT+, one outer pin to MT3608 VIN+, other outer pin unused.
 
 ## Microsoft Teams sidekick (`firmware/tools/teams_link.py`, firmware `ui.cpp`)
