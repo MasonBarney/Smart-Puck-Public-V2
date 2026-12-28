@@ -4,7 +4,7 @@ Notes on what was added after firmware 0.27.0, so it's easy to pick back up.
 
 ## Round case (`hardware/source/round_model.py`, `hardware/stl/round/`)
 - 95 mm round case, 41 mm tall at the center (about 53.5 mm at the back). Same knob opening as the original, but the top is tilted 17.5° (original 7.5°).
-- The knob rests on a 1.5 mm lip; the middle is open so it can be pushed out from inside, with a 16 mm gap in the lip at the back for its cord.
+- The knob rests on a 1.5 mm lip; a full ring, with the middle open so it can be pushed out from inside. Its JST power connector sits 2.5 mm in from the edge, inside the opening.
 - Four rubber-foot spots, evenly spaced 90° apart.
 - Built for the TP4056 USB-C charger, MT3608 boost converter, a LiPo battery and an SS12D10 slide switch.
 - Closes with three M3 × 12 screws from below, threading straight into 2.5 mm pilot holes in the lid (no heat-set inserts). Counterbores are 8.5 mm deep so about 7.5 mm of thread bites. USB-C wall thickened to 1 mm.

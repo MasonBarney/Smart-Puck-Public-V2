@@ -13,8 +13,8 @@ import manifold3d as mf
 from shell_model import (cyl, write_stl, POCKET_D, POCKET_DEPTH, KNOB_D, KNOB_H, KNOB_INSERT)
 
 TILT_DEG = 17.5                     # top face (and knob) leans toward the user; the original case uses 7.5
-CORD_NOTCH_W = 16.0                 # gap in the lip at the back for the knob's USB plug and cord
-SEAT_LIP = 1.5                      # the knob rests on a ring this wide; the middle is open so it can be pushed out from inside
+SEAT_LIP = 1.5                      # the knob rests on a full ring this wide; the middle is open so it can be pushed out from inside
+                                    # (its JST power connector sits 2.5 mm in from the edge, inside the opening)
 
 # ---------------- parts (measure these) ----------------
 BAT = (53.0, 35.0, 11.0)            # 103450 LiPo; 50 nominal, protected cells often run 51-52
@@ -146,8 +146,6 @@ def make_lid():
     lid = body() ^ cyl(2*R + 10, SPLIT, 99)
     pr = POCKET_D/2
     lid = lid - seat(cyl(POCKET_D, -POCKET_DEPTH, 20))
-    # the knob's power plug sits at the back of its base: a notch through the lip there lets the cord drop
-    lid = lid - seat(box(-CORD_NOTCH_W/2, CORD_NOTCH_W/2, 0, pr + 1, -POCKET_DEPTH - 40, 0))
     lid = lid - seat(cyl(POCKET_D - 2*SEAT_LIP, -POCKET_DEPTH - 40, 0))   # open floor, lip ring left
     rec = cyl(2*R_IN, SPLIT - 1, LID_REC)
     for a in POSTS:
