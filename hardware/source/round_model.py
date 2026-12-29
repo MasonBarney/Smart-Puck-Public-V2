@@ -18,7 +18,7 @@ SEAT_LIP = 1.5                      # the knob rests on a full ring this wide; t
 
 # ---------------- parts (measure these) ----------------
 BAT = (53.0, 35.0, 11.0)            # 103450 LiPo; 50 nominal, protected cells often run 51-52
-TP = (26.0, 16.6, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
+TP = (26.0, 17.25, 1.0)              # TP4056 USB-C board: length (USB end to pad end), width, PCB thickness
 TP_USB_H = 3.0                      # height of the USB-C connector on top of the PCB
                                     # ruler-measured 28 x 17 x 4 mm overall; sized up ~0.5 mm for ruler error; PCB/connector split assumed
 MT = (36.0, 16.1, 1.6)              # MT3608 board: length, width, PCB thickness (ruler-measured 37 x 17, sized up)
