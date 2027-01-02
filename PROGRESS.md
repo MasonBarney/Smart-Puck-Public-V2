@@ -13,6 +13,11 @@ Notes on what was added after firmware 0.27.0, so it's easy to pick back up.
 - Switch wiring: middle pin to TP4056 OUT+, one outer pin to MT3608 VIN+, other outer pin unused.
 - Wiring diagram: `docs/images/round-case-wiring.png`. Parts layout (top view of the tub): `docs/images/round-case-layout.png`.
 
+## Printed knob ring (`hardware/source/knob_ring.py`, `hardware/stl/round/knob_ring.stl`)
+- Replaces the display's silver dial ring: 67.3 mm across (stock 47.3), 42.7 mm inside (+0.15 for printing), 12.1 mm tall.
+- Four inside notches at 90°, matching the stock ring (1 deep, 1 wide, 3 tall, +0.2 for printing), and an 11 mm finger dip on top.
+- Clears the round case's tilted top by 2.9 mm. Preview: `docs/images/knob-ring-preview.png`. Not test-printed yet.
+
 ## Microsoft Teams sidekick (`firmware/tools/teams_link.py`, firmware `ui.cpp`)
 - Press to mute or unmute, turn for Mac volume. MUTED (dark, brass) / LIVE (red) screens.
 - Shows **MIC ?** when it can't confirm mute state, and falls back to Cmd+Shift+M.
