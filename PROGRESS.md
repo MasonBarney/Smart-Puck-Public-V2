@@ -15,7 +15,7 @@ Notes on what was added after firmware 0.27.0, so it's easy to pick back up.
 
 ## Printed knob ring (`hardware/source/knob_ring.py`, `hardware/stl/round/knob_ring.stl`)
 - Replaces the display's silver dial ring: 67.3 mm across (stock 47.3), 42.7 mm inside (+0.15 for printing), 12.1 mm tall.
-- Four inside notches at 90°, matching the stock ring (1 deep, 1 wide, 3 tall, +0.2 for printing), and an 11 mm finger dip on top.
+- Four inside notches at 90°, matching the stock ring (1 deep, 1 wide, 3 tall, +0.2 for printing), an 11 mm finger dip on top, and a diamond knurl around the outside (90 diamonds, 0.9 mm deep).
 - Clears the round case's tilted top by 2.9 mm. Preview: `docs/images/knob-ring-preview.png`. Not test-printed yet.
 
 ## Microsoft Teams sidekick (`firmware/tools/teams_link.py`, firmware `ui.cpp`)

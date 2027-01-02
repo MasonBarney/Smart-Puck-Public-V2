@@ -23,14 +23,49 @@ NOTCH_ANGLES = (0, 90, 180, 270)
 CHAMFER = 0.8             # outside top and bottom edges
 IN_CHAMFER = 0.4          # inside bottom edge, to help it start onto the knob
 DIP_W, DIP_D, DIP_R = 11.0, 3.0, 28.0   # finger dip on top: width, depth, distance from the centre
+KNURL_N = 90              # diamonds around the ring (about 2.3 mm apart): coarse enough for a 0.4 mm nozzle
+KNURL_D = 0.9             # knurl depth; the diamond tips reach OD
 SEG = 256
+
+def knurl_band(z0, z1, r_in):
+    """Solid band from r_in out to a diamond-knurled surface whose tips reach OD/2, between z0 and z1."""
+    R, d = OD/2, KNURL_D
+    nt = KNURL_N * 8
+    pitch = 2*np.pi*R / KNURL_N                       # square diamonds: same pitch up the side as around it
+    nz = max(8, int(round((z1 - z0) / pitch * 8)))
+    th = np.linspace(0, 2*np.pi, nt, endpoint=False)
+    zs = np.linspace(z0, z1, nz + 1)
+    T, Z = np.meshgrid(th, zs)                        # (nz+1, nt)
+    u = KNURL_N * T / (2*np.pi) + (Z - z0) / pitch
+    v = KNURL_N * T / (2*np.pi) - (Z - z0) / pitch
+    tri = lambda x: 1 - 2*np.abs(x - np.floor(x) - 0.5)   # 0 at the grooves, 1 midway
+    r = R - d + d*np.minimum(tri(u), tri(v))
+    outer = np.stack([r*np.cos(T), r*np.sin(T), Z], -1).reshape(-1, 3)
+    ring = lambda z: np.stack([r_in*np.cos(th), r_in*np.sin(th), np.full(nt, z)], -1)
+    verts = np.vstack([outer, ring(z0), ring(z1)])
+    o = lambda i, j: i*nt + j % nt
+    ib, it = (nz + 1)*nt, (nz + 1)*nt + nt
+    f = []
+    for i in range(nz):
+        for j in range(nt):
+            a, b, c, e = o(i, j), o(i, j+1), o(i+1, j+1), o(i+1, j)
+            f += [(a, b, c), (a, c, e)]
+    for j in range(nt):
+        jn = (j + 1) % nt
+        f += [(o(0, j), ib + j, ib + jn), (o(0, j), ib + jn, o(0, jn))]             # bottom
+        f += [(o(nz, j), o(nz, jn), it + jn), (o(nz, j), it + jn, it + j)]         # top
+        f += [(ib + j, it + j, it + jn), (ib + j, it + jn, ib + jn)]               # inner wall
+    mesh = mf.Mesh(vert_properties=np.asarray(verts, np.float32), tri_verts=np.asarray(f, np.uint32))
+    return mf.Manifold(mesh)
 
 def cone(d0, d1, z0, z1):
     return mf.Manifold.cylinder(z1 - z0, d0/2, d1/2, SEG).translate((0, 0, z0))
 
 def make_ring():
     c = CHAMFER
-    body = cone(OD - 2*c, OD, 0, c) + cone(OD, OD, c, HEIGHT - c) + cone(OD, OD - 2*c, HEIGHT - c, HEIGHT)
+    base = OD - 2*KNURL_D                                  # knurl grooves; the chamfered edges stay smooth
+    body = cone(base - 2*c, base, 0, c) + cone(base, base, c, HEIGHT - c) + cone(base, base - 2*c, HEIGHT - c, HEIGHT)
+    body = body + knurl_band(c, HEIGHT - c, base/2 - 2)
     bore = ID + FIT
     ring = body - cone(bore, bore, -1, HEIGHT + 1) - cone(bore + 2*IN_CHAMFER + 2, bore, -1, IN_CHAMFER)
     d, w, h = NOTCH[0] + NOTCH_FIT, NOTCH[1] + NOTCH_FIT, NOTCH[2] + NOTCH_FIT
